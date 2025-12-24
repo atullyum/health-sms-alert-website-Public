@@ -1,14 +1,15 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
-const emergencySubscriberSchema = new mongoose.Schema({
-  phone: { type: String, required: true, unique: true },
-  location: { type: String },          // optional (area/city)
+const emergencySchema = new mongoose.Schema({
+  phone: { type: String, unique: true },
   status: { type: String, default: "subscribed" },
   firstSeen: { type: Date, default: Date.now },
   lastSeen: { type: Date, default: Date.now }
 });
 
-module.exports = mongoose.model(
+const EmergencySubscriber = mongoose.model(
   "EmergencySubscriber",
-  emergencySubscriberSchema
+  emergencySchema
 );
+
+export default EmergencySubscriber;

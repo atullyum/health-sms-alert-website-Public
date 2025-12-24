@@ -1,26 +1,51 @@
+import "dotenv/config";
 import axios from "axios";
+import mongoose from "mongoose";
 
-const SID = "atullyum1";
-const API_KEY = "d54a45a3a66daf633dd8464331f27dcbd950e83332530939";
-const API_TOKEN = "f53e4e1e4afa704507bc70eb351a4238743d4c4aed105a34";
-const mongo_api_key= "mongodb+srv://atullyum:atul@276001@cluster0.sfyuwh6.mongodb.net/?appName=Cluster0";
+import EmergencySubscriber from "./EmergencySubscriber.js";
+import HealthSubscriber from "./HealthSubscriber.js";
 
-const response = await axios.get(
-  `https://api.exotel.com/v1/Accounts/${SID}/Calls.json`,
-  {
-    auth: {
-      username: API_KEY,
-      password: API_TOKEN
+/* ----------------- MongoDB ----------------- */
+await mongoose.connect(process.env.MONGO_URI);
+console.log("✅ MongoDB Atlas connected");
+
+/* ----------------- Exotel Calls API ----------------- */
+async function fetchCalls() {
+  const response = await axios.get(
+    `https://api.exotel.com/v1/Accounts/${process.env.EXOTEL_SID}/Calls.json`,
+    {
+      auth: {
+        username: process.env.EXOTEL_API_KEY,
+        password: process.env.EXOTEL_API_TOKEN
+      }
     }
+  );
+
+  return response.data.Calls;
+}
+
+/* ----------------- Save Calls to MongoDB ----------------- */
+async function saveCallsToDB() {
+  const calls = await fetchCalls();
+
+  for (const call of calls) {
+    const phone = call.From;
+    if (!phone) continue;
+
+    await EmergencySubscriber.findOneAndUpdate(
+      { phone },
+      {
+        phone,
+        lastSeen: new Date(call.StartTime)
+      },
+      { upsert: true }
+    );
+
+    console.log("📦 Saved:", phone);
   }
-);
 
-// Extract caller numbers
-const callers = response.data.Calls.map(call => ({
-  from: call.From,
-  to: call.To,
-  time: call.StartTime,
-  status: call.Status
-}));
+  console.log("✅ All calls saved to MongoDB Atlas");
+  process.exit(0);
+}
 
-console.log(callers);
+saveCallsToDB();

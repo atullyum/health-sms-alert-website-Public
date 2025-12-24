@@ -1,14 +1,15 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
-const healthSubscriberSchema = new mongoose.Schema({
-  phone: { type: String, required: true, unique: true },
-  interest: { type: String },          // diet / protein / general health
+const healthSchema = new mongoose.Schema({
+  phone: { type: String, unique: true },
   status: { type: String, default: "subscribed" },
   firstSeen: { type: Date, default: Date.now },
   lastSeen: { type: Date, default: Date.now }
 });
 
-module.exports = mongoose.model(
+const HealthSubscriber = mongoose.model(
   "HealthSubscriber",
-  healthSubscriberSchema
+  healthSchema
 );
+
+export default HealthSubscriber;
